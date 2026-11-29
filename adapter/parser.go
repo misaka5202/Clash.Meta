@@ -195,6 +195,13 @@ func ParseProxy(mapping map[string]any, options ...ProxyOption) (C.Proxy, error)
 			break
 		}
 		proxy, err = outbound.NewTailscale(*tailscaleOption)
+	case "turn":
+		turnOption := &outbound.TurnOption{BasicOption: basicOption}
+		err = decoder.Decode(mapping, turnOption)
+		if err != nil {
+			break
+		}
+		proxy, err = outbound.NewTurn(*turnOption)
 	default:
 		return nil, fmt.Errorf("unsupport proxy type: %s", proxyType)
 	}
