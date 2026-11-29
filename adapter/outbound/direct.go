@@ -49,7 +49,7 @@ func (d *Direct) DialContext(ctx context.Context, metadata *C.Metadata) (C.Conn,
 
 	opts := d.DialOptions()
 	opts = append(opts, dialer.WithResolver(resolver.DirectHostResolver))
-	c, err := dialer.DialContext(resolver.WithInitiator(ctx, resolver.InitiatorDirect), "tcp", target, opts...)
+	c, err := dialer.DialContext(ctx, "tcp", target, opts...)
 	if err != nil {
 		return nil, err
 	}
