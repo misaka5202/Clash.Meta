@@ -72,6 +72,9 @@ type Turn struct {
 	user   string
 	pass   string
 	dialer C.Dialer
+
+	dnsMu    sync.Mutex
+	dnsCache map[string]turnDNSEntry
 }
 
 // TurnOption is parsed from a FlClash `type: turn` outbound entry.
@@ -94,7 +97,33 @@ func (t *Turn) DialContext(ctx context.Context, metadata *C.Metadata) (_ C.Conn,
 	if !addrPort.Addr().IsValid() {
 		return nil, fmt.Errorf("%s invalid target address", t.addr)
 	}
+	return t.dialAddrPort(ctx, addrPort)
+}
 
+// ResolveUDP implements C.ProxyAdapter, resolving hostnames through the relay
+// so a turn node does not depend on the local resolver.
+func (t *Turn) ResolveUDP(ctx context.Context, metadata *C.Metadata) error {
+	if metadata.Host == "" {
+		return nil
+	}
+	if addr, parseErr := netip.ParseAddr(metadata.Host); parseErr == nil {
+		metadata.DstIP = addr.Unmap()
+		return nil
+	}
+	if addr, ok := t.cachedAddress(metadata.Host); ok {
+		metadata.DstIP = addr
+		return nil
+	}
+	addr, err := t.resolveViaRelay(ctx, metadata.Host)
+	if err != nil {
+		return t.Base.ResolveUDP(ctx, metadata)
+	}
+	t.storeAddress(metadata.Host, addr)
+	metadata.DstIP = addr
+	return nil
+}
+
+func (t *Turn) dialAddrPort(ctx context.Context, addrPort netip.AddrPort) (_ C.Conn, err error) {
 	ctrl, err := t.dialer.DialContext(ctx, "tcp", t.addr)
 	if err != nil {
 		return nil, fmt.Errorf("%s connect error: %w", t.addr, err)
