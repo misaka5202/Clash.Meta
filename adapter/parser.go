@@ -174,6 +174,13 @@ func ParseProxy(mapping map[string]any, options ...ProxyOption) (C.Proxy, error)
 			break
 		}
 		proxy, err = outbound.NewAnyTLS(*anytlsOption)
+	case "turn":
+		turnOption := &outbound.TurnOption{BasicOption: basicOption}
+		err = decoder.Decode(mapping, turnOption)
+		if err != nil {
+			break
+		}
+		proxy, err = outbound.NewTurn(*turnOption)
 	case "sudoku":
 		sudokuOption := &outbound.SudokuOption{BasicOption: basicOption}
 		err = decoder.Decode(mapping, sudokuOption)
