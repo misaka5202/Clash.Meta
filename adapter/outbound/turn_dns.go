@@ -25,8 +25,9 @@ var turnRelayDNS = []netip.AddrPort{
 }
 
 const (
-	turnDNSCacheTTL    = 300 * time.Second
-	turnDNSExchangeTTL = 6 * time.Second
+	turnDNSCacheTTL       = 300 * time.Second
+	turnDNSExchangeTTL    = 10 * time.Second
+	turnDNSResolveTimeout = 20 * time.Second
 )
 
 type turnDNSEntry struct {
@@ -54,6 +55,12 @@ func (t *Turn) storeAddress(host string, addr netip.Addr) {
 }
 
 func (t *Turn) resolveViaRelay(ctx context.Context, host string) (netip.Addr, error) {
+	// The connection being dialed usually carries a dial timeout that a mobile
+	// round trip through the relay already eats, so the lookup gets its own
+	// budget instead of inheriting that deadline.
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), turnDNSResolveTimeout)
+	defer cancel()
+
 	query := turnDNSQuery(host)
 	var lastErr error
 	for _, server := range turnRelayDNS {

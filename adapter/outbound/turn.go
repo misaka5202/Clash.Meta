@@ -18,6 +18,7 @@ import (
 
 	N "github.com/metacubex/mihomo/common/net"
 	C "github.com/metacubex/mihomo/constant"
+	"github.com/metacubex/mihomo/log"
 )
 
 // TURN wire format constants (RFC 5389, RFC 5766/8656, RFC 6062).
@@ -117,6 +118,7 @@ func (t *Turn) ResolveUDP(ctx context.Context, metadata *C.Metadata) error {
 	}
 	addr, err := t.resolveViaRelay(ctx, metadata.Host)
 	if err != nil {
+		log.Warnln("%s relay dns for %s failed: %s", t.addr, metadata.Host, err.Error())
 		return t.Base.ResolveUDP(ctx, metadata)
 	}
 	t.storeAddress(metadata.Host, addr)
